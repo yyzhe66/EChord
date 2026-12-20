@@ -8,6 +8,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -172,6 +174,7 @@ public class AuthController {
 
     @GetMapping("/login")
     public String loginPage(
+            @RequestParam(defaultValue = "false") boolean loggedOut,
             HttpSession session,
             HttpServletResponse response,
             Model model) {
@@ -185,6 +188,7 @@ public class AuthController {
 
         prepareForm(session, model);
 
+        if (loggedOut) model.addAttribute("success", "已成功退出登录");
         return "login";
     }
 
@@ -243,9 +247,7 @@ public class AuthController {
                     "csrfToken",
                     UUID.randomUUID().toString()
             );
-
-            // 30分钟无操作后自动退出
-            session.setMaxInactiveInterval(30 * 60);
+            // 使用 application.properties 中配置的会话有效期。
 
             return "redirect:/home";
 
@@ -267,7 +269,7 @@ public class AuthController {
             @RequestParam(defaultValue = "") String csrfToken,
             HttpSession session,
             HttpServletResponse response,
-            RedirectAttributes redirectAttributes)
+            HttpServletRequest request)
             throws IOException {
 
         disableCache(response);
@@ -290,15 +292,14 @@ public class AuthController {
             return null;
         }
 
-        // 销毁当前登录会话
+        // 销毁会话并删除浏览器中的持久会话 Cookie。
         session.invalidate();
+        response.addHeader(HttpHeaders.SET_COOKIE, ResponseCookie.from("JSESSIONID", "")
+                .path(request.getContextPath().isEmpty() ? "/" : request.getContextPath())
+                .httpOnly(true).secure(request.isSecure()).sameSite("Lax").maxAge(0).build().toString());
 
-        // 设置退出成功提示
-        redirectAttributes.addFlashAttribute(
-                "success", "已成功退出登录"
-        );
-
-        return "redirect:/login";
+        // 用跳转参数传递提示，避免 FlashAttribute 创建新的会话。
+        return "redirect:/login?loggedOut=true";
     }
 }
 

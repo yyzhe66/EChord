@@ -12,7 +12,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringBootTest(properties={"spring.datasource.url=jdbc:h2:mem:music;MODE=MSSQLServer","spring.datasource.driver-class-name=org.h2.Driver","spring.datasource.password=test","echord.musicbee=demo"})
+@SpringBootTest(properties={"spring.datasource.url=jdbc:h2:mem:music;MODE=MSSQLServer","spring.datasource.driver-class-name=org.h2.Driver","spring.datasource.password=test","echord.musicbee=demo","server.servlet.session.persistent=false"})
 @AutoConfigureMockMvc
 class MusicTest {
     @Autowired MockMvc web;
@@ -42,7 +42,7 @@ class MusicTest {
             .andExpect(status().isOk());
         assertEquals("Listener",db.queryForObject("SELECT display_name FROM dbo.users WHERE username='testuser'",String.class));
         web.perform(post("/logout").session((MockHttpSession)logged).param("csrfToken",(String)logged.getAttribute("csrfToken")))
-            .andExpect(redirectedUrl("/login"));
+            .andExpect(redirectedUrl("/login?loggedOut=true"));
     }
 
     private void checkAudio(MockHttpSession s) throws Exception {
@@ -146,6 +146,14 @@ class MusicTest {
             .andExpect(status().is(list==5?403:200));
         assertEquals(8,db.queryForObject("SELECT song_id FROM playlist_songs WHERE position=1",Integer.class));
         checkLogin();
+        var expired=new MockHttpSession(){
+            @Override public long getCreationTime(){
+                return System.currentTimeMillis()-java.time.Duration.ofDays(31).toMillis();
+            }
+        };
+        expired.setAttribute("userId",1);
+        web.perform(get("/library").session(expired)).andExpect(redirectedUrl("/login"));
+        assertTrue(expired.isInvalid());
         checkAudio(s);
         var audioPath=java.nio.file.Path.of(db.queryForObject("SELECT file_path FROM songs",String.class));
         var lyricPath=java.nio.file.Path.of(db.queryForObject("SELECT lrc_path FROM lyrics",String.class));

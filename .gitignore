@@ -71,3 +71,6 @@ build/
 *.log
 *.mp3
 application-local.*
+
+# Local persistent login state
+/.echord-sessions/

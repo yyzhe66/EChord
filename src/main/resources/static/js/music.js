@@ -323,7 +323,7 @@ function button(parent,text,fn){
 function report(e){$('notice').textContent=e.message}
 async function request(path='',body){
   const r=await fetch(base+path,body?{method:'POST',headers:{'X-CSRF':$('token').value},body}:{});
-  if(r.redirected){location.assign('/login');throw Error('请重新登录')}
+  if(r.redirected){remember();location.assign('/login');throw Error('登录已失效，请重新登录')}
   if(!r.ok)throw Error(({400:'请检查输入、音频格式及歌词时间标签',403:'权限不足，请重新登录核对身份',409:'记录已存在，请检查重名或重复音频',413:'文件过大'})[r.status]||'操作失败，请检查数据库连接及文件');
   if(!body||path==='/metadata'||path==='/scan')return r.json();
 }
