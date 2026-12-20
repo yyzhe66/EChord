@@ -1,0 +1,132 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>注册 - EChord 易弦</title>
+
+    <link rel="stylesheet" th:href="@{/css/auth.css}">
+<link rel="icon" href="/images/Echord_logo_borderless.png" type="image/png"></head>
+
+<body class="register">
+
+<main><div class="form"><a class="logo" href="/home"><img src="/images/Echord_logo_borderless.png" alt="EChord"></a>
+<h2>创建账号</h2><p>加入易弦，开启你的个人音乐空间。</p>
+
+    <!-- 显示注册失败信息 -->
+    <div class="error-message"
+         role="alert"
+         th:if="${error != null}"
+         th:text="${error}">
+    </div>
+
+    <form th:action="@{/register}" method="post">
+
+        <!-- CSRF 安全令牌 -->
+        <input type="hidden"
+               name="csrfToken"
+               th:value="${csrfToken}">
+
+        <!-- 用户名 -->
+        <div class="form-group">
+            <label for="username">用户名</label>
+
+            <input type="text"
+                   id="username"
+                   name="username"
+                   th:value="${username}"
+                   placeholder="请输入用户名（3-50个字符）"
+                   minlength="3"
+                   maxlength="50"
+                   autocomplete="username"
+                   required>
+        </div>
+
+        <!-- 昵称 -->
+        <div class="form-group">
+            <label for="displayName">
+                昵称 <span class="optional">选填</span>
+            </label>
+
+            <input type="text"
+                   id="displayName"
+                   name="displayName"
+                   th:value="${displayName}"
+                   placeholder="请输入你的昵称"
+                   maxlength="100">
+        </div>
+
+        <!-- 邮箱 -->
+        <div class="form-group">
+            <label for="email">
+                邮箱 <span class="optional">选填</span>
+            </label>
+
+            <input type="email"
+                   id="email"
+                   name="email"
+                   th:value="${email}"
+                   placeholder="请输入邮箱地址"
+                   maxlength="254"
+                   autocomplete="email">
+        </div>
+
+        <!-- 密码 -->
+        <div class="form-group">
+            <label for="password">密码</label>
+
+            <input type="password"
+                   id="password"
+                   name="password"
+                   placeholder="至少8个字符"
+                   minlength="8"
+                   maxlength="72"
+                   autocomplete="new-password"
+                   required>
+        </div>
+
+        <!-- 确认密码 -->
+        <div class="form-group">
+            <label for="confirmPassword">确认密码</label>
+
+            <input type="password"
+                   id="confirmPassword"
+                   name="confirmPassword"
+                   placeholder="请再次输入密码"
+                   minlength="8"
+                   maxlength="72"
+                   autocomplete="new-password"
+                   required>
+        </div>
+
+        <button type="submit" class="btn-primary">
+            注册账号
+        </button>
+
+    </form>
+
+    <div class="auth-footer">
+        已有账号？
+        <a th:href="@{/login}">立即登录</a>
+    </div>
+
+</div></main>
+
+<script>
+const field=document.getElementById('password');
+const toggle=document.createElement('button');
+toggle.type='button';toggle.className='toggle';toggle.textContent='显示';
+toggle.onclick=()=>{field.type=field.type==='password'?'text':'password';toggle.textContent=field.type==='password'?'显示':'隐藏'};
+field.parentNode.append(toggle);
+</script></body>
+</html>
+
+
+
+
+
+

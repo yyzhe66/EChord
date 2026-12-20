@@ -1,0 +1,73 @@
+classDiagram
+direction TB
+class HandlerInterceptor { <<interface>> }
+class PasswordEncoder { <<interface>> }
+class SongInfo {
+  <<record>>
+  +title()
+  +artist()
+  +album()
+  +seconds()
+}
+class User {
+  -Integer userId
+  -String username
+  -String passwordHash
+  +getRole()
+  +getStatus()
+}
+class MusicService {
+  +upload()
+  +attach()
+  +erase()
+  +scan()
+}
+class CollectionService {
+  +action()
+}
+class PlaybackService {
+  +listen()
+  +chart()
+}
+class Lyrics {
+  +parse()
+}
+class UserService {
+  +register()
+  +login()
+  +findById()
+}
+class MusicController {
+  +library()
+  +audio()
+  +action()
+  +listen()
+}
+EChordApplication ..> WebConfig
+WebConfig --> LoginInterceptor
+HandlerInterceptor <|.. LoginInterceptor
+LoginInterceptor --> UserService
+AuthController --> UserService
+HomeController ..> HttpSession
+PasswordConfig ..> PasswordEncoder
+UserService --> PasswordEncoder
+UserService --> UserRepository
+UserRepository ..> User
+UserService ..> User
+MusicController --> MusicService
+MusicController --> CollectionService
+MusicController --> PlaybackService
+MusicService --> SongRepository
+MusicService --> MediaFiles
+MusicService --> TransactionTemplate
+MusicService ..> SongInfo
+MusicService ..> Lyrics
+MediaFiles ..> SongInfo
+Lyrics ..> Line
+CollectionService --> CollectionRepository
+PlaybackService --> PlaybackRepository
+DatabaseController --> JdbcTemplate
+UserRepository --> JdbcTemplate
+SongRepository --> JdbcTemplate
+PlaybackRepository --> JdbcTemplate
+CollectionRepository --> JdbcTemplate

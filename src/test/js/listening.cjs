@@ -1,0 +1,11 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const Listening=vm.runInNewContext(fs.readFileSync('src/main/resources/static/js/listening.js','utf8')+';Listening');
+const sent=[];
+const t=new Listening(180,n=>sent.push(n));
+t.start(0,0);t.sample(10000,10);t.stop();
+t.sample(20000,60);t.start(20000,60);t.sample(20100,100);
+t.sample(40099,119.999);assert.equal(sent.length,0);
+t.sample(40101,120.001);t.sample(50101,130.001);assert.equal(sent.length,1);
+const short=new Listening(24,n=>sent.push(n));
+short.start(0,0);short.sample(12000,12);assert.equal(sent[1],12000);
+console.log('PASS pause, seek, threshold, replay guard');

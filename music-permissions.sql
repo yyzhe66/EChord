@@ -1,0 +1,10 @@
+USE EChord;
+SET XACT_ABORT ON;
+BEGIN TRAN;
+GRANT EXECUTE ON dbo.usp_get_top_songs TO echord_app;
+GRANT INSERT ON dbo.albums TO echord_app;
+GRANT UPDATE ON dbo.songs (artist_id,album_id) TO echord_app;
+GRANT DELETE ON dbo.song_genres TO echord_app;
+GRANT DELETE ON dbo.play_history TO echord_app;
+GRANT DELETE ON dbo.songs TO echord_app;
+COMMIT;

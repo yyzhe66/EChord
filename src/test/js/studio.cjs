@@ -1,0 +1,45 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const code=fs.readFileSync('src/main/resources/static/js/music.js','utf8');
+const part=(a,b)=>code.slice(code.indexOf(a),code.indexOf(b,code.indexOf(a)));
+const songs=[1,2,3,4].map(id=>({id,title:String(id),artist:id<3?'a':'b',ready:true}));
+const nodes={},store=new Map();
+const ctx=vm.createContext({data:{songs,lists:[]},queue:songs.slice(),index:0,mode:0,guest:false,
+ document:{body:{dataset:{owner:'demo'}}},localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)},
+ $:id=>nodes[id]??={},audio:{currentTime:43},setMode(){},play(t){ctx.resume=t}});
+const run=s=>vm.runInContext(s,ctx);
+run(part('function pref(','function saveDescription')+part('function appendSong','function queueTools')+part('let sourceView=','function setMode'));
+run('planNext();appendSong(data.songs[1]);appendSong(data.songs[1])');
+assert.equal(run('upcoming.map(s=>s.id).join()'),'3,4,2');
+run('remember();queue=[];upcoming=[];restoreSession()');
+assert.equal(ctx.resume,43);assert.equal(run('upcoming.map(s=>s.id).join()'),'3,4,2');
+run('mode=2;planNext()');assert.equal(run('upcoming[0].artist'),'b');
+assert.equal(run('new Set(upcoming).size'),3);
+ctx.audio={paused:false,currentTime:97,duration:100,playbackRate:1};
+ctx.standby=()=>({paused:true,readyState:4,dataset:{track:'2'}});
+ctx.gains={size:2};ctx.fadeLength=0;
+run(part('function transition()','function spectrum')+'nextIndex=1');
+ctx.advance=()=>ctx.changed=true;
+nodes.transitionMode={value:'fade'};nodes.fadeSeconds={value:4};
+ctx.transition();assert.equal(ctx.fadeLength,3);
+nodes.transitionMode.value='gapless';ctx.changed=false;ctx.transition();assert.equal(ctx.changed,false);
+ctx.audio.currentTime=99.99;ctx.transition();assert.equal(ctx.changed,true);
+console.log('PASS queue tail, resume, artist shuffle and transition timing');
+
+run("pref('resumeEnabled',false);pref('session',null);remember()");
+assert.equal(run("pref('session')"),null);
+run(part('function setupPreferences','function setupAudioPanel'));
+ctx.setupPreferences(()=>{});
+assert.equal(nodes.privateListen.checked,false);
+assert.equal(nodes.resumeEnabled.checked,false);
+assert.equal(nodes.useKeys.checked,true);
+nodes.privateListen.checked=true;nodes.privateListen.onchange();
+assert.equal(run("pref('privateListen')"),true);
+ctx.icon=()=>{};
+ctx.filters=Array.from({length:5},()=>({input:{value:0,oninput(){},addEventListener(){}}}));
+run(part('function setupAudioPanel','function setupWorkspace'));
+ctx.setupAudioPanel();
+nodes.eqPreset.value='bass';nodes.eqPreset.onchange();
+assert.deepEqual(ctx.filters.map(b=>b.input.value),[5,3,0,-1,0]);
+nodes.flat.onclick();
+assert.ok(ctx.filters.every(b=>b.input.value===0));
+console.log('PASS settings, private listening preference, resume opt-out and EQ presets');

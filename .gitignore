@@ -1,0 +1,73 @@
+target/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+### IntelliJ IDEA ###
+.idea/modules.xml
+.idea/jarRepositories.xml
+.idea/compiler.xml
+.idea/libraries/
+*.iws
+*.iml
+*.ipr
+
+### Eclipse ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code ###
+.vscode/
+
+### Mac OS ###
+.DS_Store
+# Allowlist for the public project
+/*
+!/.gitignore
+!/src/
+!/demo/
+!/docs/
+/docs/*
+!/docs/UML.mmd
+!/docs/UML.png
+!/docs/ER.png
+!/docs/功能图.png
+!/docs/现场评测.md
+!/database/
+/database/*
+!/database/01_create_db.sql
+!/database/02_create_tables.sql
+!/database/03_add_constraints.sql
+!/database/04_create_indexes.sql
+!/database/09_hot_songs_procedure.sql
+!/pom.xml
+!/Start-EChord.ps1
+!/README.md
+!/fresh-app.sql
+!/permissions.sql
+!/music-permissions.sql
+*.env
+.env.*
+*.key
+*.pfx
+*.pem
+*.bak
+*.zip
+*.log
+*.mp3
+application-local.*

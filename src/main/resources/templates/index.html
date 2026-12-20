@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>易弦 · EChord</title>
+<link rel="icon" href="/images/Echord_logo_borderless.png"><link rel="stylesheet" href="/css/studio.css?v=2.7.1">
+<body th:attr="data-guest=${guest},data-owner=${username}"><nav><a class="wordmark" href="/home"><img src="/images/Echord_logo_borderless.png" alt="">EChord <span>易弦</span></a><div id="tabs"></div></nav>
+<main><header><button id="fold" title="收起或展开侧边栏">☰</button><datalist id="queries"></datalist><b id="page">发现音乐</b><input id="search" list="queries" autocomplete="off" type="search" placeholder="搜索歌曲、歌手、专辑或流派"><a class="join" th:if="${guest}" href="/login">登录 / 注册</a><details id="account"><summary title="个人资料与设置" aria-label="个人资料与设置"></summary><div class="menu"><strong th:text="${displayName} ?: '访客'"></strong><small th:text="${username}"></small>
+<button id="profile" th:unless="${guest}" th:text="${displayName}"></button><button onclick="$('settings').showModal();$('account').open=false">设置</button>
+<form th:unless="${guest}" method="post" action="/logout"><input id="token" type="hidden" name="csrfToken" th:value="${csrfToken}"><button>退出</button></form></div></details></header>
+<dialog class="prefs" id="profileBox" th:unless="${guest}" aria-labelledby="profileTitle">
+<button class="close" aria-label="关闭" onclick="this.parentNode.close()">×</button>
+<h2 id="profileTitle">个人资料</h2>
+<form id="identity">
+<div class="identityHead">
+<img id="portrait" src="/images/Echord_logo_borderless.png" alt="头像预览">
+<div><strong th:text="${username}"></strong><div><button type="button" id="changeAvatar">更换头像</button><button type="button" id="resetAvatar">恢复默认</button></div></div>
+<input hidden id="avatarFile" type="file" accept="image/jpeg,image/png,image/webp">
+</div>
+<div id="myStats"></div>
+<label>昵称<input id="nick" required maxlength="100" autocomplete="nickname"></label>
+<label>个人简介<textarea id="bio" maxlength="120" rows="2" placeholder="介绍一下你的音乐口味"></textarea></label>
+<label>代表歌曲<select id="signature"></select></label>
+<button id="hearSignature" type="button">播放代表歌曲</button>
+<p class="hint">昵称同步到账户。头像、简介和代表歌曲保存在此浏览器，播放按钮可试听当前选择。</p>
+<p role="status" id="profileError"></p>
+<button class="saveProfile" type="submit">保存资料</button>
+</form></dialog>
+<dialog class="prefs" id="soundBox" aria-labelledby="soundTitle">
+<button class="close" aria-label="关闭" onclick="this.parentNode.close()">×</button>
+<h2 id="soundTitle">音效与衔接</h2>
+<label>歌曲衔接<select id="transitionMode"><option value="normal">常规</option><option value="gapless">无缝播放</option><option value="fade">交叉淡化</option></select></label>
+<label>交叉淡化<input type="range" id="fadeSeconds" min="1" max="12" value="4"><output id="fadeLabel"></output></label>
+<h3>均衡器 EQ</h3><label>预设<select id="eqPreset"><option value="flat">平直</option><option value="bass">低音增强</option><option value="voice">人声突出</option><option value="bright">明亮</option><option value="custom" disabled>自定义</option></select></label><div id="eq"></div><button id="flat">重置均衡器</button>
+
+</dialog>
+<dialog class="prefs" id="settings" aria-labelledby="settingsTitle"><button class="close" aria-label="关闭" onclick="this.parentNode.close()">×</button><h2 id="settingsTitle">设置</h2>
+<h3>外观与歌词</h3>
+<label>主题 <select id="theme"><option value="light">浅色</option><option value="dark">深色</option><option value="auto">封面律动</option></select></label>
+<label>显示罗马音与附加行<input type="checkbox" id="sub" checked></label>
+<section th:unless="${guest}">
+<h3>播放与隐私</h3>
+<label>恢复队列与播放进度<input type="checkbox" id="resumeEnabled"></label>
+<label>私密听歌<input type="checkbox" id="privateListen"></label>
+<p class="hint">开启后不再提交听歌记录。已保存的记录和本机续播进度由各自的设置管理。</p>
+<label>保存搜索历史<input type="checkbox" id="saveSearch"></label>
+<button id="clearQueries">清空搜索历史</button><span id="queryStatus" role="status"></span>
+<h3>操作偏好</h3>
+<label>启用快捷键<input type="checkbox" id="useKeys"></label>
+<label>快进与快退步长<select id="seekStep"><option value="5">5 秒</option><option value="10">10 秒</option><option value="15">15 秒</option><option value="30">30 秒</option></select></label>
+<details><summary>查看快捷键</summary><p class="hint">空格 播放 / 暂停 · ← → 快退 / 快进<br>P / N 上一首 / 下一首 · M 静音<br>Q 队列 · L 歌词 · / 搜索</p></details></section></dialog>
+<p id="notice" role="status"></p>
+<div class="layout"><section>
+<div id="home">
+<div class="feature"><div class="kicker">ECHORD　 /　 DAILY MIX</div><h1>随心听</h1><p id="by">让每一段旋律，都有回响。</p><button id="mix">▶　开始聆听</button></div>
+<div class="shortcuts"><button id="fav"><i>♡</i><span>我的收藏<small></small></span>↗</button><button id="hist"><i>◷</i><span>最近播放<small></small></span>↗</button><button id="hot"><i>♬</i><span>热门排行<small>探索大家在听的歌</small></span>↗</button></div>
+<h2 id="dailyTitle" hidden>每日推荐</h2><div id="daily"></div><div class="rail" th:unless="${guest}"><h2 id="recentTitle">继续聆听</h2><button id="more">全部曲库　→</button></div><div id="recent" th:unless="${guest}"></div></div>
+<div id="library"><h2 id="heading"></h2>
+<div id="imports" hidden><button class="primary" id="addMusic">＋ 导入音乐</button> <button id="addLyrics">批量导入同名歌词</button><input hidden type="file" multiple id="late" accept=".lrc"></div>
+<dialog id="importDialog"><button class="close" onclick="this.parentNode.close()">×</button><h2>导入音乐</h2><div class="batch"><label>选择多首<input type="file" multiple accept="audio/mpeg,audio/wav,.mp3,.wav,.lrc" id="many"></label><label>选择文件夹<input type="file" multiple webkitdirectory directory id="folder"></label></div>
+<p id="result" role="status">选择文件或目录后，在此确认上传。</p><div id="batchList"></div><button id="sendBatch" class="primary" hidden>开始导入</button><h3>单曲导入</h3><form id="upload">
+<label>音频 <input type="file" name="audio" accept=".wav,.mp3" required></label><br>
+<input name="title" placeholder="歌名" required maxlength="200">
+<input name="artist" placeholder="歌手" required maxlength="200">
+<input name="album" placeholder="专辑" maxlength="200"><input list="genres" name="genre" placeholder="流派（多个用 / 分隔）" maxlength="500"><br>
+<label>同步歌词（可选）<input type="file" id="lrc" accept=".lrc"></label>
+<button class="active">上传到曲库</button></form></dialog>
+<div id="filters" hidden>统计范围 <select id="days"><option value="1">近 24 小时</option><option value="7">近 7 天</option><option value="30" selected>近 30 天</option><option value="365">近 365 天</option></select>
+<select id="top"><option value="10">前 10 首</option><option value="20">前 20 首</option><option value="50">前 50 首</option></select></div>
+<dialog id="editor" style="border:none;border-radius:20px;max-width:90vw"><form id="edit">
+<h3>编辑歌曲</h3><input name="id" type="hidden">
+<p>歌名 <input name="title" required maxlength="200"></p><p>歌手 <input name="artist" required maxlength="200"></p>
+<p>专辑 <input name="album" maxlength="200"></p><p>流派 <input list="genres" name="genre" maxlength="500"></p>
+<button type="button" id="cancel">取消</button> <button class="active">保存</button><div id="editError"></div></form></dialog>
+<div id="tools"></div><article id="rows"></article></div></section></div></main>
+<dialog id="importReport"><button class="close" onclick="this.parentNode.close()">×</button><h3>歌词导入结果</h3><div id="reportList"></div></dialog><footer th:hidden="${guest}"><div class="track"><img id="art" src="/images/Echord_logo_borderless.png" alt=""><div><b id="current">选择一首歌</b><small id="artist">EChord 易弦</small></div><button id="origin" disabled></button></div>
+<audio id="player"></audio><div class="deck"><div class="transport"><button id="showQueue"></button><button id="prev" aria-label="上一首">❮</button><button id="pause" aria-label="播放或暂停">▶</button><button id="next" aria-label="下一首">❯</button><button id="mode">列表循环</button></div>
+<div class="seek"><span id="now">0:00</span><input type="range" id="position" min="0" max="1000" value="0" aria-label="播放进度"><span id="duration">0:00</span></div></div>
+<div class="options"><button id="soundButton" aria-label="音效与衔接"></button><select id="speed" aria-label="播放速度" title="播放速度"><option value="0.5" >0.5×</option><option value="0.75" >0.75×</option><option value="1" selected>1×</option><option value="1.25" >1.25×</option><option value="1.5" >1.5×</option><option value="1.75" >1.75×</option><option value="2" >2×</option></select><button id="mute"></button><input type="range" aria-label="音量" id="volume" min="0" max="1" step=".01" value="1"><button id="lyricsBtn" aria-controls="lyricPanel" aria-expanded="false"></button></div></footer>
+<aside id="lyricPanel" hidden><div class="layoutBar"><button id="goHome"></button><button id="format"></button><dialog id="formatPanel"><button class="close" onclick="this.parentNode.close()">×</button><h3>播放设置</h3><fieldset class="effects"><legend>封面效果</legend><label><input type="checkbox" id="pulse">节拍缩放</label><label><input type="checkbox" id="wave">音频可视化</label><label>样式<select id="visual"><option value="wave">波形</option><option value="bars">频谱柱</option><option value="mirror">镜像频谱</option></select></label><small>两项可同时开启，关闭后封面静止</small></fieldset><label>歌词提前量 (ms)<input type="number" min="-5000" max="5000" step="50" value="0" id="shift"></label><label>歌词对齐<select id="align"><option value="left">靠左</option><option value="center">居中</option><option value="right">靠右</option></select></label><label>布局<select id="arrange" title="排版"><option value="left">封面在左</option><option value="right">封面在右</option><option value="only">纯歌词</option></select></label><label>封面 <input type="range" min="25" max="60" value="42" id="split"></label><label>字号 <input type="range" min="14" max="44" value="24" id="font"></label></dialog><button id="hideLyrics">×</button></div><div class="stage"><div id="album"><img id="bigArt" alt=""><h2 id="bigName"></h2><p id="bigArtist"></p><canvas id="scope" width="900" height="130" hidden></canvas></div><div id="words">暂无歌词</div></div></aside>
+<dialog id="confirmBox"><h2>删除歌曲</h2><p id="warning"></p><form method="dialog"><button value="cancel">取消</button> <button class="danger" value="ok">确认删除</button></form></dialog>
+<dialog id="pick"><h2>选择同名歌曲</h2><div id="choices"></div><button onclick="this.parentNode.close()">取消</button></dialog>
+<dialog id="queuePanel"><button class="close" onclick="this.parentNode.close()">×</button><h3>播放队列</h3><div id="queueBody"></div></dialog><dialog id="songMenu"></dialog><dialog id="descriptionBox"><form method="dialog"><h3>歌单描述</h3><textarea id="descriptionText" rows="5" maxlength="300"></textarea><button value="cancel">取消</button><button value="save">保存</button></form></dialog><dialog id="ask"><form method="dialog"><h3 id="question"></h3><input maxlength="100" id="answer"><p><button value="yes" class="active">确定</button> <button value="no" formnovalidate>取消</button></p></form></dialog><script src="/js/listening.js?v=2.7.1"></script><script defer src="/js/music.js?v=2.7.1"></script><datalist id="genres"><option value="Pop"></option><option value="Rock"></option><option value="J-Pop"></option><option value="J-Rock"></option><option value="K-Pop"></option><option value="C-Pop"></option><option value="Anime"></option><option value="Soundtrack"></option><option value="Jazz"></option><option value="Blues"></option><option value="R&B"></option><option value="Soul"></option><option value="Funk"></option><option value="Hip-Hop"></option><option value="Rap"></option><option value="Electronic"></option><option value="House"></option><option value="Techno"></option><option value="Trance"></option><option value="EDM"></option><option value="Classical"></option><option value="Piano"></option><option value="Instrumental"></option><option value="Ambient"></option><option value="Indie"></option><option value="Metal"></option><option value="Country"></option><option value="Folk"></option><option value="Reggae"></option><option value="Latin"></option><option value="Lo-Fi"></option><option value="City Pop"></option><option value="流行"></option><option value="摇滚"></option><option value="民谣"></option><option value="古典"></option><option value="电子"></option><option value="动漫"></option><option value="原声"></option><option value="纯音乐"></option><option value="说唱"></option><option value="爵士"></option><option value="国风"></option></datalist></body></html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
