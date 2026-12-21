@@ -17,7 +17,7 @@
     <!-- 项目基本信息 -->
     <groupId>com.echord</groupId>
     <artifactId>echord</artifactId>
-    <version>2.7.2</version>
+    <version>2.7.3</version>
     <name>EChord</name>
     <description>个人音乐库与歌单管理平台</description>
     <packaging>jar</packaging>
