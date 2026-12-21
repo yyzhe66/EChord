@@ -143,6 +143,24 @@ public class UserService {
 
     // ==================== 查询用户 ====================
 
+    public static String credentialVersion(User user) {
+        try {
+            var digest = java.security.MessageDigest.getInstance("SHA-256");
+            return java.util.HexFormat.of().formatHex(digest.digest(user.getPasswordHash().getBytes(StandardCharsets.UTF_8)));
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    public boolean changePassword(int id, String old, String next, String confirm) {
+        if (old.isBlank() || old.getBytes(StandardCharsets.UTF_8).length>72 ||
+            next.isBlank() || next.length()<8 || next.getBytes(StandardCharsets.UTF_8).length>72 ||
+            !next.equals(confirm) || next.equals(old)) return false;
+        String hash = findById(id).getPasswordHash();
+        return passwordEncoder.matches(old,hash) &&
+            userRepository.replacePassword(id,hash,passwordEncoder.encode(next))==1;
+    }
+
     public User findById(Integer userId) {
         return userRepository.findById(userId)
                 .orElseThrow(() ->

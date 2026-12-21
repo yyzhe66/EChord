@@ -28,7 +28,7 @@ public class LoginInterceptor implements HandlerInterceptor {
                 session.getAttribute("userId") != null) {
             var user = users.findById((Integer) session.getAttribute("userId"));
             boolean loginExpired = System.currentTimeMillis() - session.getCreationTime() >= MAX_LOGIN_AGE_MS;
-            if (!loginExpired && user != null && "ACTIVE".equals(user.getStatus())) {
+            if (!loginExpired && user != null && com.echord.service.UserService.credentialVersion(user).equals(session.getAttribute("credentialVersion")) && "ACTIVE".equals(user.getStatus())) {
                 request.setAttribute("admin", "ADMIN".equals(user.getRole()));
                 if ("POST".equals(request.getMethod()) && !request.getRequestURI().equals(request.getContextPath()+"/logout") &&
                     (session.getAttribute("csrfToken") == null ||

@@ -37,14 +37,13 @@ assert.equal(vm.runInNewContext('queue[index].id',ctx),4);
 console.log('PASS play next, dedup, shuffle preview and repeat override');
 
 })();
-const player={audio:{currentTime:3},syncLyrics(){},step(d){this.delta=d}};
-player.step=d=>player.delta=d;
+const player={audio:{currentTime:30},queue:[{id:1},{id:2},{id:3}],index:2,played:[1],priority:new Set(),upcoming:[],play(){}};
 vm.runInNewContext(script.slice(script.indexOf('function previousTrack'),script.indexOf("$('prev').onclick"))+script.slice(script.indexOf('function outsideDialog'),script.indexOf('for(const dialog of')),player);
 player.previousTrack();
-assert.equal(player.audio.currentTime,0);
-assert.equal(player.delta,undefined);
+assert.equal(player.index,0);
+assert.equal(player.upcoming[0].id,3);
 player.previousTrack();
-assert.equal(player.delta,-1);
+assert.equal(player.index,2);
 const dialog={getBoundingClientRect:()=>({left:10,right:50,top:10,bottom:50})};
 assert.equal(player.outsideDialog(dialog,{target:dialog,clientX:30,clientY:30}),false);
 assert.equal(player.outsideDialog(dialog,{target:dialog,clientX:5,clientY:30}),true);

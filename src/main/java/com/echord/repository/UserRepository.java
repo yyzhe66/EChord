@@ -98,6 +98,10 @@ public class UserRepository {
         return count != null && count > 0;
     }
 
+    public int replacePassword(int id, String previous, String next) {
+        return jdbcTemplate.update("UPDATE dbo.users SET password_hash=? WHERE user_id=? AND password_hash=? AND status='ACTIVE'", next, id, previous);
+    }
+
     // 注册新用户
     public int save(User user) {
         String sql = """

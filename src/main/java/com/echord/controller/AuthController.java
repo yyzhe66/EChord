@@ -239,6 +239,7 @@ public class AuthController {
 
             // 保存用户登录信息
             session.setAttribute("userId", user.getUserId());
+            session.setAttribute("credentialVersion", UserService.credentialVersion(user));
             session.setAttribute("username", user.getUsername());
             session.setAttribute("displayName", user.getDisplayName());
 

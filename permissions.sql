@@ -14,3 +14,5 @@ GRANT SELECT,INSERT,DELETE ON dbo.playlist_songs TO echord_app;
 GRANT SELECT,INSERT,DELETE ON dbo.favorites TO echord_app;
 GRANT SELECT,INSERT ON dbo.play_history TO echord_app;
 COMMIT;
+
+GRANT UPDATE ON dbo.users (password_hash) TO echord_app;

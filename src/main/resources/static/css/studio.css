@@ -186,3 +186,45 @@ html:not([data-theme=light]) :is(.identityHead button,#clearQueries,#flat,#hearS
 #soundButton{display:grid;place-items:center}
 @media(max-width:980px){.options #volume{width:42px}.options button{padding:4px}}
 @media(max-width:560px){footer .options{gap:6px}.prefs .identityHead{padding:10px}#portrait{width:56px;height:56px}}
+
+.pager{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pager button,.pager select{padding:7px 12px;border-radius:12px}
+.pager button:disabled{opacity:.4;cursor:default}
+#tools{row-gap:10px;flex-wrap:wrap}
+#security{border-top:1px solid #9088ab40;padding-top:15px;margin-top:18px}
+#security summary{cursor:pointer;font-weight:600}
+#passwordForm label{display:grid;gap:5px;margin:12px 0}
+#passwordForm input{width:100%;box-sizing:border-box}
+#passwordError{color:#d95472}
+dialog.prefs{max-height:85dvh;overflow:auto;overscroll-behavior:contain}
+@media(prefers-reduced-motion:no-preference){
+ .row,button{transition:background-color .16s ease,color .16s ease}
+ dialog[open]{animation:panelIn .16s ease-out}
+ @keyframes panelIn{from{opacity:0;transform:translateY(5px)}}
+}
+#tools button:not(:disabled):hover,.pager button:not(:disabled):hover,#security summary:hover{background-color:#9872ff24}
+
+#pagination .pager{justify-content:center;margin:20px auto 28px;gap:10px}
+#pagination button:not(:disabled){color:inherit;background:#9371e61a}
+#pagination button:not(:disabled):hover{background:#9371e636}
+#profileBox{width:min(430px,94vw);border-radius:22px;padding:24px;box-sizing:border-box}
+#profileBox .identityHead{padding:0;background:none;gap:10px}
+#profileBox .identityHead strong{font-size:17px}
+#profileBox #portrait{width:62px;height:62px;box-shadow:0 0 0 3px #9975ee30}
+#profileBox #myStats{margin:14px 0;padding:9px 0;border-radius:12px}
+#myStats div+div{border-left:1px solid #9283aa40}
+#myStats small{display:block;font-size:12px}
+#profileBox label{font-size:13px;margin:10px 0;gap:5px}
+#profileBox :is(input,textarea,select){box-sizing:border-box;padding:9px 12px;border-radius:10px;font:inherit;font-size:14px}
+#profileBox textarea{resize:vertical;min-height:54px}
+#profileBox .signatureRow{display:flex;align-items:end;gap:6px;margin-bottom:16px}
+#profileBox .signatureRow label{flex:1;min-width:0;margin:0}
+#profileBox #hearSignature{white-space:nowrap}
+#profileBox #security{margin:12px 0 0;padding:0;border:0;opacity:1}
+#security summary{list-style:none;text-align:center;padding:6px;border-radius:10px;color:inherit}
+#security[open] summary{text-align:left}
+#profileBox :is(#passwordError,#profileError):empty{display:none}
+#profileBox [hidden]{display:none!important}
+
+#profileBox #security summary{background:none;color:inherit;width:auto;height:auto;display:block}
+#profileBox #security summary:hover{background:#9371e61a}

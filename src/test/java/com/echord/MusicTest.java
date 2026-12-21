@@ -16,6 +16,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @AutoConfigureMockMvc
 class MusicTest {
     @Autowired MockMvc web;
+    @Autowired com.echord.service.UserService users;
     @Autowired JdbcTemplate db;
 
     private void checkLogin() throws Exception {
@@ -41,6 +42,26 @@ class MusicTest {
             .param("op","profile").param("name","Listener").param("id","0").param("list","0"))
             .andExpect(status().isOk());
         assertEquals("Listener",db.queryForObject("SELECT display_name FROM dbo.users WHERE username='testuser'",String.class));
+        var account=(MockHttpSession)logged;
+        String csrf=(String)logged.getAttribute("csrfToken");
+        String password="/api/music/password";
+        web.perform(post(password).session(account)).andExpect(status().isForbidden());
+        web.perform(post(password).session(account).header("X-CSRF",csrf).param("current","wrong")
+            .param("next","NewPass123").param("confirm","NewPass123")).andExpect(status().isBadRequest());
+        var second=new MockHttpSession();
+        web.perform(get("/login").session(second));
+        var other=(MockHttpSession)web.perform(post("/login").session(second).param("csrfToken",(String)second.getAttribute("csrfToken"))
+            .param("username","testuser").param("password","DemoPass123")).andReturn().getRequest().getSession(false);
+        web.perform(post(password).session(account).header("X-CSRF",csrf).param("current","DemoPass123")
+            .param("next","NewPass123").param("confirm","NewPass123")).andExpect(status().isNoContent());
+        assertTrue(account.isInvalid());
+        web.perform(get("/library").session(other)).andExpect(redirectedUrl("/login"));
+        assertThrows(IllegalArgumentException.class,()->users.login("testuser","DemoPass123"));
+        assertNotNull(users.login("testuser","NewPass123"));
+        var logoutSession=new MockHttpSession();
+        web.perform(get("/login").session(logoutSession));
+        logged=web.perform(post("/login").session(logoutSession).param("csrfToken",(String)logoutSession.getAttribute("csrfToken"))
+            .param("username","testuser").param("password","NewPass123")).andReturn().getRequest().getSession(false);
         web.perform(post("/logout").session((MockHttpSession)logged).param("csrfToken",(String)logged.getAttribute("csrfToken")))
             .andExpect(redirectedUrl("/login?loggedOut=true"));
     }
@@ -124,6 +145,8 @@ class MusicTest {
         web.perform(get("/login")).andExpect(status().isOk());
         web.perform(get("/")).andExpect(redirectedUrl("/login"));
         var s=new MockHttpSession();
+
+        s.setAttribute("credentialVersion",com.echord.service.UserService.credentialVersion(users.findById(1)));
         s.setAttribute("userId",1);
         s.setAttribute("csrfToken","token");
         web.perform(get("/").session(s)).andExpect(status().isOk());

@@ -54,6 +54,7 @@ UserService --> PasswordEncoder
 UserService --> UserRepository
 UserRepository ..> User
 UserService ..> User
+ProfileController --> UserService
 MusicController --> MusicService
 MusicController --> CollectionService
 MusicController --> PlaybackService

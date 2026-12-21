@@ -1,4 +1,4 @@
-# 易弦 EChord 2.7.3 · 个人音乐库与歌单管理平台
+# 易弦 EChord 2.8.1 · 个人音乐库与歌单管理平台
 
 本地音乐库、同步歌词与歌单管理。支持按歌名匹配 LRC、拖动调整队列、五段均衡器和交叉淡化。
 
@@ -13,6 +13,8 @@ mvn package
 [功能图](docs/功能图.png) · [数据模型](docs/ER.png) · [UML 类图](docs/UML.png) · [演示流程](docs/现场评测.md)
 
 ## 在已有环境启动
+
+升级后需重新登录。旧版数据库如未授权改密，请在 EChord 库执行 permissions.sql 末尾的密码列授权语句。
 
 解压到可写目录。进入含 pom.xml 的 EChord 文件夹。要求 Windows 10/11、JDK 21、本机 SQL Server 2017 或以上版本、Edge 或 Chrome。使用随包 JAR 无需下载依赖。初次安装先完成下一节。
 
@@ -45,7 +47,7 @@ UPDATE dbo.users SET role='ADMIN' WHERE username='demo_admin' AND role='USER';
 - 左侧选择曲库、歌单、收藏和最近播放。右键歌曲或点三点菜单可插队、追加或编辑。歌单顺序写入数据库，临时队列的移动不改原歌单。
 - 点击封面或音量右侧上箭头展开歌词，下箭头收起。L 切换歌词，Q 查看队列。点歌词跳转，通过齿轮调整显示。音效按钮提供 EQ 和预载衔接，实际间隙取决于编码和设备。
 - 同名不同录音允许共存。文件哈希重复会被拒绝。同名歌词遇到多个可编辑候选时请核对歌手和专辑。音频支持 MP3、WAV，单文件最多 50 MB。歌词使用 UTF-8 LRC，文件名应与保存的歌名一致。
-- 昵称同步至数据库。头像、个人简介、代表歌曲、队列和搜索偏好等按账号保存在本地浏览器。切换浏览器、端口或清空站点数据会影响这些内容。
+- 昵称和密码哈希保存在数据库。头像、简介、代表歌曲、主题和音效按账号保存在本机浏览器。上一首直接切歌，分页控件位于列表末尾。搜索记录、队列、曲库自定义顺序留在浏览器。个人资料中修改密码后所有设备需重新登录。曲库每页显示 50 首，搜索和队列仍使用完整曲目列表。
 - 登录失败先确认 1433 端口和数据库凭据，网页密码错误请确认用户名。侧栏空白时检查页面及脚本版本，按 Ctrl+F5。缺文件时确认工作目录及媒体路径。
 
 ## 构建与验证
@@ -56,6 +58,8 @@ UPDATE dbo.users SET role='ADMIN' WHERE username='demo_admin' AND role='USER';
 mvn package
 Get-ChildItem .\src\test\js\*.cjs | ForEach-Object { node $_.FullName }
 ```
+
+可选浏览器回归需本机安装 Chrome 和 Playwright，运行 node src/test/browser/library.cjs。脚本拦截网络请求，使用模拟曲库及内置音频。
 
 源码入口 src/main/java/com/echord/EChordApplication.java。页面在 src/main/resources/templates，前端逻辑在 static/js，测试在 src/test。启动脚本优先选择 target 内的同版本 JAR。演示流程和检查清单见 docs/现场评测.md。
 
@@ -118,6 +122,7 @@ UserService --> PasswordEncoder
 UserService --> UserRepository
 UserRepository ..> User
 UserService ..> User
+ProfileController --> UserService
 MusicController --> MusicService
 MusicController --> CollectionService
 MusicController --> PlaybackService
