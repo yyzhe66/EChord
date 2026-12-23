@@ -9,5 +9,17 @@ h2{margin:0;font-size:34px}p{margin:8px 0 34px;color:#817c91}.form-group{positio
 .register .form-group{margin:11px 0}.register input,.register .toggle{height:44px}.register .logo,.register p{margin-bottom:12px}
 @media(max-width:760px){body{display:block}.sleeve{position:static;height:28vh;background-position:72% 40%}.caption h1,.label,.logo{display:none}main{min-height:0;padding:32px}.sleeve>a{font-size:24px}}
 
-body{display:block;background:radial-gradient(ellipse at top,#35214c,#101115 65%);color:white}main{background:none;padding:28px 16px}.form{width:min(100%,440px);background:#1c1c24;border:1px solid #383641;padding:34px;border-radius:22px;box-shadow:0 16px 68px #0004}.logo,.register .logo{display:block;margin:0 auto 18px;mix-blend-mode:normal;background:white;border-radius:14px}h2,p{text-align:center}h2{font-size:26px}p,.auth-footer,.toggle{color:#bdb5d0}input{background:#292933;border-color:#43424e;color:white}a{color:#c399ff}
+/* 与主站共用主题：浅色为默认，深色和封面律动使用深色 */
+:root{--page:#f8f8fc;--halo:#e9dfff;--card:#fff;--line:#e4deef;--ink:#231e37;--muted:#686278;--field:#f5f3fa;--edge:#d6cfe4;--link:#7041cf;--shade:#3d20751f}
+html:is([data-theme=dark],[data-theme=auto]){color-scheme:dark;--page:#101115;--halo:#35214c;--card:#1c1c24;--line:#383641;--ink:#fff;--muted:#bdb5d0;--field:#292933;--edge:#43424e;--link:#c399ff;--shade:#0004}
+body{display:block;background:radial-gradient(ellipse at top,var(--halo),var(--page) 65%);color:var(--ink)}
+main{background:none;padding:28px 16px}
+.form{width:min(100%,440px);background:var(--card);border:1px solid var(--line);padding:34px;border-radius:22px;box-shadow:0 16px 68px var(--shade)}
+.logo,.register .logo{display:block;margin:0 auto 18px;mix-blend-mode:normal}
+h2,p{text-align:center}h2{font-size:26px}
+p,.auth-footer,.toggle,.optional{color:var(--muted)}
+input{background:var(--field);border-color:var(--edge);color:var(--ink)}input:focus{outline:2px solid #a179eb}
+a{color:var(--link)}
 .form a.logo,.register .form a.logo{width:76px;height:76px;background:transparent;overflow:visible;border-radius:0}.form a.logo img{display:block;top:0;transform:none}
+
+::placeholder{color:var(--muted);opacity:1}
