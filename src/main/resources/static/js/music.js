@@ -396,7 +396,7 @@ function render(){
   $('filters').hidden=view!=='热门排行';
   tabs.replaceChildren();tools.replaceChildren();rows.replaceChildren();
   const tab=(label,key)=>{
-    const b=button(tabs,label,()=>navigate(key));b.className=view===key?'active':'';
+    const b=button(tabs,label,()=>navigate(key));b.className=view===key?'active':'';if(view===key)b.setAttribute('aria-current','page');
     b.dataset.icon=({'首页':'⌂','曲库':'♫','收藏':'♡','最近播放':'◷','热门排行':'↗','后台管理':'⚙'})[key]||'';
   };
   const home=view==='首页';
@@ -444,7 +444,7 @@ function render(){
     const full=listSongs(view);
     element('small',full.length+' 首 · '+durationText(full.reduce((sum,x)=>sum+x.seconds,0)),tools);
     playlistButtons(tools,view);
-    const sort=element('select','',tools);
+    const sort=element('select','',tools);sort.setAttribute('aria-label','排序方式');
     for(const [key,label] of Object.entries({custom:'自定义顺序',title:'歌名',artist:'歌手',album:'专辑',seconds:'时长',added:'加入时间'}))sort.add(new Option(label,key));
     sort.value=orders.get(view)||'custom';sort.onchange=()=>{orders.set(view,sort.value);render()};
     button(tools,reverse.has(view)?'降序':'升序',()=>{reverse.has(view)?reverse.delete(view):reverse.add(view);render()}).disabled=sort.value==='custom';
@@ -483,14 +483,15 @@ function render(){
     if(s.ready&&coverObserver)coverObserver.observe(cover);else if(s.ready)cover.style.backgroundImage='url('+base+'/cover/'+s.id+')';
     const info=element('div',(view==='热门排行'?i+1+' · ':'')+s.title,row);info.className='info';
     element('small',[s.artist,s.album,s.genre,Math.floor(s.seconds/60)+':'+String(s.seconds%60).padStart(2,'0'),view==='热门排行'?s.plays+' 次':'',s.stamp].filter(Boolean).join(' · '),info);
-    if(s.ready)icon(button(row,'',()=>playNext(s)),'insert','下一首播放 · '+s.title);
-    button(row,s.liked?'♥':'♡',()=>act(s.liked?'unlike':'like',s.id));
+    if(s.ready){const insert=button(row,'',()=>playNext(s));insert.className='insertSong';icon(insert,'insert','下一首播放 · '+s.title)}
+    const like=button(row,s.liked?'♥':'♡',()=>act(s.liked?'unlike':'like',s.id));
+    like.className='likeSong';like.title=(s.liked?'取消收藏':'收藏')+' · '+s.title;like.setAttribute('aria-label',like.title);
     if(home)continue;
     if(sortable&&!q&&(orders.get(view)||'custom')==='custom')movable(row,songs,i,view);
     const startActions=row.children.length;
     if(list)button(row,'移出',()=>act('remove',s.id,list.id));
     else if(data.lists.length){
-      const select=element('select','',row);
+      const select=element('select','',row);select.setAttribute('aria-label','加入歌单');
       select.add(new Option('加入歌单',''));
       data.lists.forEach(p=>select.add(new Option(p.name,p.id)));
       select.onchange=()=>{if(select.value)act('add',s.id,select.value);select.value=''};
@@ -760,6 +761,7 @@ const root=document.documentElement;
 $('theme').value=pref('theme')||localStorage.getItem('echord-theme')||'light';
 function appearance(){
   root.dataset.theme=$('theme').value;pref('theme',root.dataset.theme);
+  try{localStorage.setItem('echord-theme',root.dataset.theme)}catch{}
 }
 appearance();$('theme').onchange=appearance;
 $('art').onload=()=>{
@@ -1019,6 +1021,9 @@ function analyse(){
   }catch(e){console.warn(e)}
 }
 const scope=$('scope'),pen=scope.getContext('2d'),samples=new Uint8Array(1024);
+// 只更新用到节拍的元素，避免每帧重算整页样式
+const beatTargets=[document.body,document.querySelector('footer'),document.querySelector('.feature'),$('bigArt')];
+function setBeat(value){for(const node of beatTargets)node?.style.setProperty('--beat',String(value))}
 function drawWave(){
   if(!analyser||scope.hidden||$('lyricPanel').hidden)return;
   if($('visual').value!=='wave'){pen.clearRect(0,0,900,130);return spectrum()}
@@ -1036,7 +1041,7 @@ function frame(){
     analyser.getByteFrequencyData(bins);
     const bass=(bins[1]+bins[2]+bins[3]+bins[4])/1020;
     energy+=(bass-energy)*(bass>energy?.8:.18);
-    root.style.setProperty('--beat',String(energy*energy));
+    setBeat(energy*energy);
   }
   animationFrame=requestAnimationFrame(frame);
 }
@@ -1051,7 +1056,7 @@ function initializePlayer(){
   $('art').onclick=$('lyricsBtn').onclick;$('art').title='展开播放页';
 
   listen('play',()=>{cancelAnimationFrame(animationFrame);frame()});listen('seeked',syncLyrics);
-  listen('pause',()=>root.style.setProperty('--beat','0'));
+  listen('pause',()=>setBeat(0));
   let timer;
   new MutationObserver(()=>{clearTimeout(timer);if($('notice').textContent)timer=setTimeout(()=>$('notice').textContent='',3000)}).observe($('notice'),{childList:true});
   icon($('showQueue'),'queue','播放队列');
