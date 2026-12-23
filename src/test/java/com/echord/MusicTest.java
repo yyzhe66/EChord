@@ -178,6 +178,26 @@ class MusicTest {
         web.perform(get("/library").session(expired)).andExpect(redirectedUrl("/login"));
         assertTrue(expired.isInvalid());
         checkAudio(s);
+        web.perform(get("/api/music/audio/99999").session(s)).andExpect(status().isNotFound());
+        web.perform(post("/api/music/listen").session(s).header("X-CSRF","token")
+            .param("session",java.util.UUID.randomUUID().toString()).param("id","99999").param("millis","30000"))
+            .andExpect(status().isNotFound());
+        for (String path : new String[]{"/api/db-test","/api/songs"})
+            web.perform(get(path).session(s)).andExpect(status().isNotFound());
+        String genre="/api/music/genre";
+        web.perform(post(genre).session(s).header("X-CSRF","token").param("id","0").param("op","create").param("name","Jazz"))
+            .andExpect(status().isForbidden());
+        db.execute("UPDATE dbo.users SET role='ADMIN' WHERE user_id=1");
+        String used=db.queryForObject("SELECT MIN(genre_id) FROM song_genres",String.class);
+        web.perform(post(genre).session(s).header("X-CSRF","token").param("id",used).param("op","delete"))
+            .andExpect(status().isConflict());
+        web.perform(post(genre).session(s).header("X-CSRF","token").param("id","0").param("op","create").param("name","Jazz"))
+            .andExpect(status().isOk());
+        String created=db.queryForObject("SELECT genre_id FROM genres WHERE name='Jazz'",String.class);
+        for(String op : new String[]{"rename","delete"})
+            web.perform(post(genre).session(s).header("X-CSRF","token").param("id",created).param("op",op).param("name","Jazz2"))
+                .andExpect(status().isOk());
+        db.execute("UPDATE dbo.users SET role='USER' WHERE user_id=1");
         var audioPath=java.nio.file.Path.of(db.queryForObject("SELECT file_path FROM songs",String.class));
         var lyricPath=java.nio.file.Path.of(db.queryForObject("SELECT lrc_path FROM lyrics",String.class));
         assertTrue(java.nio.file.Files.exists(audioPath)&&java.nio.file.Files.exists(lyricPath));

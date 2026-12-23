@@ -228,3 +228,5 @@ dialog.prefs{max-height:85dvh;overflow:auto;overscroll-behavior:contain}
 
 #profileBox #security summary{background:none;color:inherit;width:auto;height:auto;display:block}
 #profileBox #security summary:hover{background:#9371e61a}
+
+.genreAdmin{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:14px 0;border-bottom:1px solid #9088ab40}.genreAdmin select{max-width:100%}

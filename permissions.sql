@@ -16,3 +16,6 @@ GRANT SELECT,INSERT ON dbo.play_history TO echord_app;
 COMMIT;
 
 GRANT UPDATE ON dbo.users (password_hash) TO echord_app;
+
+GRANT UPDATE ON dbo.genres(name) TO echord_app;
+GRANT DELETE ON dbo.genres TO echord_app;

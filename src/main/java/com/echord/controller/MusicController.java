@@ -1,6 +1,7 @@
 package com.echord.controller;
 
 import com.echord.service.Lyrics;
+import org.springframework.dao.EmptyResultDataAccessException;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -35,6 +36,17 @@ public class MusicController {
     @GetMapping
     public Map<String,Object> library(@SessionAttribute int userId, @RequestAttribute boolean admin) {
         return music.library(userId,admin);
+    }
+
+    @ExceptionHandler(EmptyResultDataAccessException.class)
+    ResponseEntity<Void> missingSong() {
+        return ResponseEntity.notFound().build();
+    }
+
+    @PostMapping("/genre")
+    public void genre(@RequestAttribute boolean admin, @RequestParam String op,
+                      @RequestParam int id, @RequestParam(defaultValue="") String name) {
+        music.genre(admin,op,id,name);
     }
 
     @GetMapping("/audio/{id}")

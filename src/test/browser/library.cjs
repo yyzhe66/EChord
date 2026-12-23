@@ -69,6 +69,11 @@ await p.locator('#rows .cover').first().click();
 await ev("navigate('首页');$('origin').click()");
 await p.waitForFunction("document.querySelector('.pager select')?.value==='2'");
 assert.equal(await ev("document.querySelector('#rows .cover').dataset.song"),'101');
+await ev("data.users=[];data.genres=[{name:'Jazz',id:1}];data.stats={songs:698,accounts:4,listens:55};navigate('后台管理')");
+assert.match(await p.innerText('#tools'),/55 次有效播放/);
+assert.equal(await p.locator('.genreAdmin select').inputValue(),'1');
+await ev("data.songs[0].plays=7;data.history=[{id:1,stamp:'test'}];navigate('最近播放')");
+assert.match(await p.innerText('#rows'),/我播放了 7 次/);
 assert.deepEqual(errors,[]);console.log('PASS');
 }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

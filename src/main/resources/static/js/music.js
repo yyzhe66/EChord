@@ -343,6 +343,7 @@ function report(e){$('notice').textContent=e.message}
 async function request(path='',body){
   const r=await fetch(base+path,body?{method:'POST',headers:{'X-CSRF':$('token').value},body}:{});
   if(r.redirected){remember();location.assign('/login');throw Error('登录已失效，请重新登录')}
+  if(path==='/genre'&&r.status===409)throw Error('流派已存在、已被歌曲使用或已变更，请刷新后检查');
   if(path==='/password'&&r.status===400)throw Error('请核对当前密码，并使用不同的新密码（至少 8 个字符、最多 72 字节）');
   if(!r.ok)throw Error(({400:'请检查输入、音频格式及歌词时间标签',403:'权限不足，请重新登录核对身份',409:'记录已存在，请检查重名或重复音频',413:'文件过大'})[r.status]||'操作失败，请检查数据库连接及文件');
   if(!body||path==='/metadata'||path==='/scan')return r.json();
@@ -364,6 +365,12 @@ async function refresh(){
   const fresh=await request();
   if(seq!==refreshSeq)return;
   data=fresh;
+  for(const select of document.querySelectorAll('.genreChoices')){
+    const names=new Set((data.genres||[]).map(g=>g.name));
+    for(const option of $('genres').options)names.add(option.value);
+    select.replaceChildren(new Option('选择流派…',''));
+    for(const name of names)select.add(new Option(name,name));
+  }
   data.byId=new Map(data.songs.map(s=>[s.id,s]));
   for(const s of data.songs)s.searchText=[s.title,s.artist,s.album,s.genre].join(' ').toLowerCase();
   restoreSession();
@@ -389,6 +396,23 @@ const coverObserver=window.IntersectionObserver && new IntersectionObserver(entr
     coverObserver.unobserve(b);
   }
 },{rootMargin:'220px'});
+async function editGenre(op,genre){
+  const id=genre?.id??0;
+  let name='';
+  if(op==='delete'){
+    if(!await ask('删除流派「'+genre.name+'」？仅能删除未使用的流派。'))return;
+  }else{
+    name=await ask(op==='create'?'新增流派':'重命名流派',genre?.name??'');
+    if(name==null)return;
+    name=name.trim();
+    if(!name||name.length>50||name.includes('/'))return report(Error('请输入 1–50 个字符，不能包含 /'));
+  }
+  try{
+    await request('/genre',new URLSearchParams({op,id,name}));
+    await refresh();
+    $('notice').textContent='流派已更新';
+  }catch(e){report(e)}
+}
 function render(){
   coverObserver?.disconnect();
   $('pagination').replaceChildren();
@@ -420,6 +444,20 @@ function render(){
   if(home)return;
   const q=$('search').value.trim().toLowerCase();
   if(view==='后台管理'){
+    const stats=data.stats;
+    if(stats)element('strong','全站 · '+stats.songs+' 首歌曲 · '+stats.accounts+' 个账号 · '+stats.listens+' 次有效播放',tools);
+    const group=element('section','',rows);
+    group.className='genreAdmin';
+    element('strong','音乐类型',group);
+    const pick=element('select','',group);
+    pick.setAttribute('aria-label','管理流派');
+    const genres=data.genres||[];
+    for(const g of genres)pick.add(new Option(g.name,g.id));
+    button(group,'新增',()=>editGenre('create'));
+    for(const [op,title] of [['rename','改名'],['delete','删除']]){
+      button(group,title,()=>editGenre(op,genres[pick.selectedIndex])).disabled=!genres.length;
+    }
+    element('h3','用户管理',rows);
     if(data.scanner)button(tools,'扫描 MusicBee 目录',async e=>{
       if(!await ask('将配置目录及子目录中的 MP3、WAV 加入共享曲库？原文件保持只读。'))return;
       e.target.disabled=true;
@@ -482,7 +520,7 @@ function render(){
     });cover.disabled=!s.ready;cover.className='cover';cover.title='播放 '+s.title;cover.dataset.song=s.id;
     if(s.ready&&coverObserver)coverObserver.observe(cover);else if(s.ready)cover.style.backgroundImage='url('+base+'/cover/'+s.id+')';
     const info=element('div',(view==='热门排行'?i+1+' · ':'')+s.title,row);info.className='info';
-    element('small',[s.artist,s.album,s.genre,Math.floor(s.seconds/60)+':'+String(s.seconds%60).padStart(2,'0'),view==='热门排行'?s.plays+' 次':'',s.stamp].filter(Boolean).join(' · '),info);
+    element('small',[s.artist,s.album,s.genre,Math.floor(s.seconds/60)+':'+String(s.seconds%60).padStart(2,'0'),view==='热门排行'?s.plays+' 次':'',view==='最近播放'?'我播放了 '+s.plays+' 次':'',s.stamp].filter(Boolean).join(' · '),info);
     if(s.ready)icon(button(row,'',()=>playNext(s)),'insert','下一首播放 · '+s.title);
     button(row,s.liked?'♥':'♡',()=>act(s.liked?'unlike':'like',s.id));
     if(home)continue;
@@ -1106,7 +1144,7 @@ refresh().catch(error=>{
 for(const input of document.querySelectorAll('input[name="genre"]')){
   const choose=document.createElement('select');
   choose.setAttribute('aria-label','选择流派');
-  choose.add(new Option('选择流派…',''));
+  choose.className='genreChoices';
   for(const item of $('genres').options)choose.add(new Option(item.value,item.value));
   choose.onchange=()=>{if(choose.value)input.value=choose.value;choose.value=''};
   input.after(choose);

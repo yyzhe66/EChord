@@ -1,4 +1,4 @@
-# 易弦 EChord 2.8.1 · 个人音乐库与歌单管理平台
+# 易弦 EChord 2.8.2 · 个人音乐库与歌单管理平台
 
 本地音乐库、同步歌词与歌单管理。支持按歌名匹配 LRC、拖动调整队列、五段均衡器和交叉淡化。
 
@@ -14,9 +14,9 @@ mvn package
 
 ## 在已有环境启动
 
-升级后需重新登录。旧版数据库如未授权改密，请在 EChord 库执行 permissions.sql 末尾的密码列授权语句。
+升级后需重新登录。升级时检查 permissions.sql 末尾的密码列、流派名称更新和流派删除权限。应用直接授权 echord_app，无需加入数据库读写角色。网页 ADMIN 与 USER 由 users.role 区分。
 
-解压到可写目录。进入含 pom.xml 的 EChord 文件夹。要求 Windows 10/11、JDK 21、本机 SQL Server 2017 或以上版本、Edge 或 Chrome。使用随包 JAR 无需下载依赖。初次安装先完成下一节。
+解压到可写目录。进入含 pom.xml 的 EChord 文件夹。要求 Windows 10/11、JDK 21、本机 SQL Server 2017 或以上版本、Edge 或 Chrome。仅课程 ZIP 附带预编译 JAR，可直接启动。GitHub 源码需先构建。初次安装先完成下一节。
 
 ```powershell
 java -version
@@ -43,6 +43,8 @@ UPDATE dbo.users SET role='ADMIN' WHERE username='demo_admin' AND role='USER';
 可选功能：启动前在 PowerShell 设置 $env:ECHORD_MUSICBEE 为只读外部媒体目录的绝对路径。扫描仅建立引用，演示删除使用临时测试文件。
 
 ## 使用说明
+
+管理员可在后台查看全站歌曲、账号和有效播放总数，新增、改名或删除未使用的流派。最近播放显示本人累计次数，热门排行使用全站窗口统计。
 
 - 左侧选择曲库、歌单、收藏和最近播放。右键歌曲或点三点菜单可插队、追加或编辑。歌单顺序写入数据库，临时队列的移动不改原歌单。
 - 点击封面或音量右侧上箭头展开歌词，下箭头收起。L 切换歌词，Q 查看队列。点歌词跳转，通过齿轮调整显示。音效按钮提供 EQ 和预载衔接，实际间隙取决于编码和设备。
@@ -135,7 +137,7 @@ MediaFiles ..> SongInfo
 Lyrics ..> Line
 CollectionService --> CollectionRepository
 PlaybackService --> PlaybackRepository
-DatabaseController --> JdbcTemplate
+
 UserRepository --> JdbcTemplate
 SongRepository --> JdbcTemplate
 PlaybackRepository --> JdbcTemplate

@@ -2,6 +2,12 @@
 USE EChord;
 GO
 
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID('dbo.songs') AND name='IX_songs_title')
+    CREATE INDEX IX_songs_title ON dbo.songs(title);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID('dbo.songs') AND name='IX_songs_artist')
+    CREATE INDEX IX_songs_artist ON dbo.songs(artist_id);
+GO
+
 SELECT
     OBJECT_NAME(i.object_id) AS table_name,
     i.name AS index_name,

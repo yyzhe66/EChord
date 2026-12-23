@@ -14,9 +14,9 @@ public class Lyrics {
         for (String row : raw.split("\\R")) {
             var match = TIME.matcher(row);
             String text = match.replaceAll("").strip();
-            if(!TIME.matcher(row).find()){
+            if (!match.find(0)) {
                 if(!text.isBlank()&&!text.startsWith("["))
-                    for(int i=start;i<lines.size();i++){
+                    for (int i = start; i < lines.size(); i++) {
                         Line old=lines.get(i);
                         lines.set(i,new Line(old.ms(),old.text()+"\n"+text));
                     }

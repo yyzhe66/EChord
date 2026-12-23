@@ -32,6 +32,15 @@ public class MusicService {
         return data;
     }
 
+    public void genre(boolean admin, String op, int id, String name) {
+        if (!admin) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        name = name.strip();
+        if (!op.equals("delete") && (name.isEmpty() || name.length()>50 || name.contains("/"))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+        if (songs.changeGenre(op,id,name)==0) throw new ResponseStatusException(HttpStatus.CONFLICT);
+    }
+
     public Path audio(int id){
         try{return files.resolve(songs.audio(id));}
         catch(IOException e){throw new ResponseStatusException(HttpStatus.NOT_FOUND);}

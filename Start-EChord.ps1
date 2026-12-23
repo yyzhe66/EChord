@@ -1,12 +1,12 @@
 param([int]$Port=18774)
 $ErrorActionPreference='Stop'
 Set-Location $PSScriptRoot
-$jar='target/echord-2.8.1.jar'
-if(!(Test-Path $jar)){ $jar='echord-2.8.1.jar' }
+$jar='target/echord-2.8.2.jar'
+if(!(Test-Path $jar)){ $jar='echord-2.8.2.jar' }
 if(!(Test-Path $jar)){
     mvn package
     if($LASTEXITCODE -ne 0){throw 'Build failed'}
-    $jar='target/echord-2.8.1.jar'
+    $jar='target/echord-2.8.2.jar'
 }
 if([Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners().Port -contains $Port){
     throw "Port $Port is in use. Stop the previous instance or use -Port 18772."

@@ -16,7 +16,9 @@ public class ProfileController {
     @PostMapping("/password")
     public ResponseEntity<Void> change(@SessionAttribute int userId, HttpSession session,
             @RequestParam String current, @RequestParam String next, @RequestParam String confirm) {
-        if (!users.changePassword(userId,current,next,confirm)) return ResponseEntity.badRequest().build();
+        if (!users.changePassword(userId, current, next, confirm)) {
+            return ResponseEntity.badRequest().build();
+        }
         session.invalidate();
         return ResponseEntity.noContent().build();
     }

@@ -19,12 +19,12 @@ public class SongRepository {
             SELECT s.song_id id,s.created_at imported,s.title,s.uploaded_by uploader,s.source,a.name artist,b.title album,s.duration_sec seconds,s.file_path,
               (SELECT STRING_AGG(g.name,N' / ') FROM song_genres sg JOIN genres g ON g.genre_id=sg.genre_id
                WHERE sg.song_id=s.song_id) genre,
-              (SELECT COUNT(*) FROM play_history h WHERE h.song_id=s.song_id) plays,
+              (SELECT COUNT(*) FROM play_history h WHERE h.song_id=s.song_id AND h.user_id=?) plays,
               (SELECT MAX(f.created_at) FROM favorites f WHERE f.song_id=s.song_id AND f.user_id=?) saved,
               (SELECT COUNT(*) FROM favorites f WHERE f.song_id=s.song_id AND f.user_id=?) liked
             FROM songs s JOIN artists a ON a.artist_id=s.artist_id LEFT JOIN albums b ON b.album_id=s.album_id
             ORDER BY s.song_id ASC
-            """,userId,userId);
+            """,userId,userId,userId);
         for(var row:songs){
             Object uploader=row.remove("uploader");
             row.put("editable",admin || Objects.equals(userId,uploader));
@@ -40,10 +40,32 @@ public class SongRepository {
             SELECT song_id id,CONVERT(varchar(19),MAX(played_at),120) stamp
             FROM play_history WHERE user_id=? GROUP BY song_id ORDER BY MAX(played_at) DESC,MAX(play_id) DESC
             """,userId));
+        data.put("genres",db.queryForList("SELECT genre_id id,name FROM genres ORDER BY name"));
+        if (admin) data.put("stats",stats());
         if (admin) data.put("users",db.queryForList("SELECT user_id id,username,status FROM users WHERE role='USER'"));
         return data;
     }
 
+
+    public Map<String,Object> stats() {
+        return db.queryForMap("""
+            SELECT (SELECT COUNT(*) FROM songs) AS songs,
+                   (SELECT COUNT(*) FROM dbo.users) AS accounts,
+                   (SELECT COUNT(*) FROM play_history) AS listens
+            """);
+    }
+
+    public int changeGenre(String op, int id, String name) {
+        return switch (op) {
+            case "create" -> db.update("INSERT INTO genres(name) VALUES(?)", name);
+            case "rename" -> db.update("UPDATE genres SET name=? WHERE genre_id=?", name,id);
+            case "delete" -> db.update("""
+                DELETE FROM genres WHERE genre_id=?
+                AND NOT EXISTS (SELECT 1 FROM song_genres WHERE genre_id=?)
+                """,id,id);
+            default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        };
+    }
 
     public String audio(int id){
         return db.queryForObject("SELECT file_path FROM songs WHERE song_id=?",String.class,id);
