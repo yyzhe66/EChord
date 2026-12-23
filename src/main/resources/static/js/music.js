@@ -822,6 +822,16 @@ function appearance(){
   try{localStorage.setItem('echord-theme',root.dataset.theme)}catch{}
 }
 appearance();$('theme').onchange=appearance;
+// 封面颜色保留色相，提高饱和度；作背景时限制亮度，保证白色文字清晰
+let spark='#c79bff';
+function vivid(rgb,ceiling,floor){
+  const max=Math.max(...rgb),min=Math.min(...rgb),mid=(max+min)/2;
+  let c=max-min<14?[124,82,214]:rgb.map(v=>127.5+(v-mid)*Math.min(165,Math.max(95,(max-min)*1.25))/(max-min));
+  const light=x=>x.map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}).reduce((n,v,i)=>n+v*[.2126,.7152,.0722][i],0);
+  for(let i=0;i<40&&light(c)>ceiling;i++)c=c.map(v=>v*.95);
+  for(let i=0;i<40&&light(c)<floor;i++)c=c.map(v=>v+(255-v)*.05);
+  return 'rgb('+c.map(Math.round).join(',')+')';
+}
 $('art').onload=()=>{
   $('bigArt').src=$('art').src;$('bigName').textContent=$('current').textContent;$('bigArtist').textContent=$('artist').textContent;
   const canvas=document.createElement('canvas');canvas.width=canvas.height=32;
@@ -836,7 +846,8 @@ $('art').onload=()=>{
   const colors=[...buckets.values()].sort((a,b)=>b[0]-a[0]);
   for(const [i,key] of ['--tone','--glow'].entries()){
     const c=colors[i?Math.floor(colors.length/3):0]||[0,118,73,219];
-    root.style.setProperty(key,'rgb('+c.slice(1).join(',')+')');
+    root.style.setProperty(key,vivid(c.slice(1),.13,.07));
+    if(i){spark=vivid(c.slice(1),.6,.36);root.style.setProperty('--spark',spark)}
   }
 };
 function batchFiles(files){
@@ -1079,6 +1090,41 @@ function syncLyrics(){
   else box.scrollTop=0;
 }
 let animationFrame,context,analyser,bins,energy=0;
+// 按低音相对近期平均值的突增识别鼓点，因此与音量大小无关
+// 两次闪动至少间隔 340 毫秒，每秒不超过 3 次，避免引起光敏不适
+function createBeat(){
+  let average=0,last=-1e9,strength=0,level=0,time=0;
+  return (bass,now)=>{
+    const step=Math.min(100,Math.max(0,now-time)),rise=bass-average;time=now;
+    average+=rise*(1-Math.exp(-step/(rise>0?450:250)));
+    const hit=rise>.045&&now-last>=340;
+    if(hit){last=now;strength=Math.min(1,.55+rise*3)}
+    const target=now-last<70?strength:0;
+    level+=(target-level)*(1-Math.exp(-step/(target>level?22:240)));
+    return {level:Math.min(1,level+bass*bass*.2),hit};
+  };
+}
+const trackBeat=createBeat(),calm=matchMedia('(prefers-reduced-motion: reduce)');
+const barPen=$('bars').getContext('2d'),heights=new Float32Array(64);
+function drawBars(live){
+  barPen.clearRect(0,0,1280,64);barPen.fillStyle=spark;
+  for(let i=0;i<64;i++){
+    const value=live?(bins[Math.floor(2*(110**(i/63)))]/255)**2*(.8+i/70):0;
+    heights[i]+=(value-heights[i])*(value>heights[i]?.6:.16);
+    const h=Math.min(64,heights[i]*62);
+    if(h>1)barPen.fillRect(i*20+4,64-h,12,h);
+  }
+}
+function ripple(){
+  if($('ring').offsetParent)$('ring').animate([{transform:'scale(1)',opacity:.85},{transform:'scale(1.55)',opacity:0}],{duration:760,easing:'cubic-bezier(.23,1,.32,1)'});
+}
+// 暂停后光效平滑落下
+function settle(){
+  if(!audio.paused)return;
+  energy*=.88;drawBars(false);
+  if(energy<.01){energy=0;setBeat(0);barPen.clearRect(0,0,1280,64);return}
+  setBeat(energy);requestAnimationFrame(settle);
+}
 function analyse(){
   try{
     if(!context){
@@ -1090,7 +1136,7 @@ function analyse(){
 }
 const scope=$('scope'),pen=scope.getContext('2d'),samples=new Uint8Array(1024);
 // 只更新用到节拍的元素，避免每帧重算整页样式
-const beatTargets=[document.body,document.querySelector('footer'),document.querySelector('.feature'),$('bigArt')];
+const beatTargets=[document.body,document.querySelector('footer'),document.querySelector('.feature'),$('bigArt'),$('disc'),$('lyricPanel')];
 function setBeat(value){for(const node of beatTargets)node?.style.setProperty('--beat',String(value))}
 function drawWave(){
   if(!analyser||scope.hidden||$('lyricPanel').hidden)return;
@@ -1108,8 +1154,9 @@ function frame(){
   if(analyser&&(root.dataset.theme==='auto'||$('pulse').checked)){
     analyser.getByteFrequencyData(bins);
     const bass=(bins[1]+bins[2]+bins[3]+bins[4])/1020;
-    energy+=(bass-energy)*(bass>energy?.8:.18);
-    setBeat(energy*energy);
+    const beat=trackBeat(bass,performance.now());
+    energy=beat.level;setBeat(energy);
+    if(root.dataset.theme==='auto'&&!calm.matches){drawBars(true);if(beat.hit)ripple()}
   }
   animationFrame=requestAnimationFrame(frame);
 }
@@ -1124,7 +1171,7 @@ function initializePlayer(){
   $('art').onclick=$('lyricsBtn').onclick;$('art').title='展开播放页';
 
   listen('play',()=>{cancelAnimationFrame(animationFrame);frame()});listen('seeked',syncLyrics);
-  listen('pause',()=>setBeat(0));
+  listen('pause',settle);
   let timer;
   new MutationObserver(()=>{clearTimeout(timer);if($('notice').textContent)timer=setTimeout(()=>$('notice').textContent='',3000)}).observe($('notice'),{childList:true});
   icon($('showQueue'),'queue','播放队列');
