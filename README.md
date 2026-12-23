@@ -77,6 +77,7 @@ class SongInfo {
   +title()
   +artist()
   +album()
+  +genre()
   +seconds()
 }
 class User {
@@ -88,6 +89,7 @@ class User {
 }
 class MusicService {
   +upload()
+  +genre()
   +attach()
   +erase()
   +scan()
@@ -105,10 +107,23 @@ class Lyrics {
 class UserService {
   +register()
   +login()
+  +changePassword()
   +findById()
+}
+class AuthController {
+  +login()
+  +register()
+  +logout()
+}
+class HomeController {
+  +home()
+}
+class ProfileController {
+  +change()
 }
 class MusicController {
   +library()
+  +genre()
   +audio()
   +action()
   +listen()
@@ -137,7 +152,6 @@ MediaFiles ..> SongInfo
 Lyrics ..> Line
 CollectionService --> CollectionRepository
 PlaybackService --> PlaybackRepository
-
 UserRepository --> JdbcTemplate
 SongRepository --> JdbcTemplate
 PlaybackRepository --> JdbcTemplate
