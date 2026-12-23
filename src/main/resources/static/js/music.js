@@ -358,6 +358,14 @@ async function chart(){
   }catch(e){report(e)}
 }
 $('days').onchange=$('top').onchange=chart;
+// 数据库中的流派为准；数据库还没有流派时使用页面内置建议
+const presetGenres=Array.from($('genres').options||[],o=>o.value);
+function fillGenres(){
+  const names=data.genres?.length?data.genres.map(g=>g.name):presetGenres;
+  $('genres').replaceChildren(...names.map(name=>new Option(name,name)));
+  for(const select of document.querySelectorAll('.genreChoices'))
+    select.replaceChildren(new Option('选择流派…',''),...names.map(name=>new Option(name,name)));
+}
 let refreshSeq=0;
 async function refresh(){
   const seq=++refreshSeq;
@@ -365,12 +373,7 @@ async function refresh(){
   const fresh=await request();
   if(seq!==refreshSeq)return;
   data=fresh;
-  for(const select of document.querySelectorAll('.genreChoices')){
-    const names=new Set((data.genres||[]).map(g=>g.name));
-    for(const option of $('genres').options)names.add(option.value);
-    select.replaceChildren(new Option('选择流派…',''));
-    for(const name of names)select.add(new Option(name,name));
-  }
+  fillGenres();
   data.byId=new Map(data.songs.map(s=>[s.id,s]));
   for(const s of data.songs)s.searchText=[s.title,s.artist,s.album,s.genre].join(' ').toLowerCase();
   restoreSession();
@@ -406,6 +409,11 @@ async function editGenre(op,genre){
     if(name==null)return;
     name=name.trim();
     if(!name||name.length>50||name.includes('/'))return report(Error('请输入 1–50 个字符，不能包含 /'));
+    if(op==='rename'){
+      if(name===genre.name)return;
+      const used=data.songs.filter(s=>(s.genre||'').split(' / ').includes(genre.name)).length;
+      if(used&&!await ask('将「'+genre.name+'」改为「'+name+'」？全站 '+used+' 首歌曲的流派会一起改变，对所有用户生效。'))return;
+    }
   }
   try{
     await request('/genre',new URLSearchParams({op,id,name}));
@@ -520,7 +528,7 @@ function render(){
     });cover.disabled=!s.ready;cover.className='cover';cover.title='播放 '+s.title;cover.dataset.song=s.id;
     if(s.ready&&coverObserver)coverObserver.observe(cover);else if(s.ready)cover.style.backgroundImage='url('+base+'/cover/'+s.id+')';
     const info=element('div',(view==='热门排行'?i+1+' · ':'')+s.title,row);info.className='info';
-    element('small',[s.artist,s.album,s.genre,Math.floor(s.seconds/60)+':'+String(s.seconds%60).padStart(2,'0'),view==='热门排行'?s.plays+' 次':'',view==='最近播放'?'我播放了 '+s.plays+' 次':'',s.stamp].filter(Boolean).join(' · '),info);
+    element('small',[view==='热门排行'?s.plays+' 次':'',view==='最近播放'?'我播放了 '+s.plays+' 次':'',s.artist,s.album,s.genre,Math.floor(s.seconds/60)+':'+String(s.seconds%60).padStart(2,'0'),s.stamp].filter(Boolean).join(' · '),info);
     if(s.ready){const insert=button(row,'',()=>playNext(s));insert.className='insertSong';icon(insert,'insert','下一首播放 · '+s.title)}
     const like=button(row,s.liked?'♥':'♡',()=>act(s.liked?'unlike':'like',s.id));
     like.className='likeSong';like.title=(s.liked?'取消收藏':'收藏')+' · '+s.title;like.setAttribute('aria-label',like.title);
@@ -1150,6 +1158,7 @@ for(const input of document.querySelectorAll('input[name="genre"]')){
   const choose=document.createElement('select');
   choose.setAttribute('aria-label','选择流派');
   choose.className='genreChoices';
+  choose.add(new Option('选择流派…',''));
   for(const item of $('genres').options)choose.add(new Option(item.value,item.value));
   choose.onchange=()=>{if(choose.value)input.value=choose.value;choose.value=''};
   input.after(choose);

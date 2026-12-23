@@ -54,6 +54,7 @@ build/
 !/database/02_create_tables.sql
 !/database/03_add_constraints.sql
 !/database/04_create_indexes.sql
+!/database/05_seed_genres.sql
 !/database/09_hot_songs_procedure.sql
 !/pom.xml
 !/Start-EChord.ps1
