@@ -19,8 +19,7 @@ header{height:96px}header b{font-size:24px;margin-right:auto}#search{width:clamp
 .feature button{display:inline-flex;align-items:center;gap:10px;background:white;color:#2b1a5e;padding:13px 26px;border-radius:40px;font-weight:600}
 .feature button svg{fill:currentColor;width:17px;height:17px}
 .stageDisc{position:absolute;inset:0;z-index:-1;overflow:hidden;border-radius:inherit;pointer-events:none}
-.disc,.ring{position:absolute;right:5%;top:50%;width:clamp(250px,27vw,430px);aspect-ratio:1;margin-top:calc(clamp(250px,27vw,430px)/-2);border-radius:50%}
-.ring{opacity:0;border:3px solid var(--spark,#c79bff)}
+.disc{position:absolute;right:5%;top:50%;width:clamp(250px,27vw,430px);aspect-ratio:1;margin-top:calc(clamp(250px,27vw,430px)/-2);border-radius:50%}
 .disc{display:grid;place-items:center;box-shadow:0 18px 44px #0d062a73;
  background:conic-gradient(from 25deg,#ffffff00 0 9%,#ffffff1f 14%,#ffffff00 20% 57%,#ffffff17 64%,#ffffff00 71%),repeating-radial-gradient(circle,#17131f 0 2px,#221d2d 3px 4px)}
 .disc img{width:39%;aspect-ratio:1;object-fit:cover;border-radius:50%;border:5px solid #0f0c16}
@@ -96,7 +95,7 @@ html[data-theme=auto] #lyricPanel{background:radial-gradient(ellipse at left,var
 html[data-theme=auto] footer{box-shadow:0 -5px 12px var(--tone)}
 html[data-theme=auto] .feature{background:linear-gradient(110deg,#131020a6,var(--tone),var(--glow));box-shadow:0 5px 12px var(--glow);position:relative;isolation:isolate}
 @media(max-width:830px){.listLink{min-width:148px}.layoutBar{gap:6px;font-size:12px}.layoutBar input{width:48px}.stage{flex-direction:column!important}#album{width:100%}#bigArt{width:min(var(--split),25vh)}#album h2,#album p{margin:0;font-size:14px}#words{width:100%;padding:15vh 0}#mode{display:block}footer{grid-template-columns:36% 39% 25%}#mute{display:none}.options{gap:0}#tools{font-size:13px}}
-@media(prefers-reduced-motion:reduce){body,footer,.feature,#bigArt,#disc,#lyricPanel{--beat:0!important}}
+@media(prefers-reduced-motion:reduce){body,footer,.feature,#bigArt,#lyricPanel{--beat:0!important}}
 .wordmark{display:flex;align-items:center;gap:6px;font-weight:800;letter-spacing:-1px;font-size:clamp(18px,1.55vw,27px);padding:24px 0;color:inherit;white-space:nowrap}.wordmark img{width:22%;max-width:42px}.wordmark span{font-size:.76em;letter-spacing:0}
 #account{z-index:2}#formatPanel{width:min(92vw,370px);background:#282437;color:#fff;padding:25px}#formatPanel label{display:flex;align-items:center;justify-content:space-between;margin:14px 0}#formatPanel input{width:140px}#formatPanel select{min-width:136px}
 #words button{text-align:var(--align,left)}
@@ -195,7 +194,7 @@ dialog#keysBox{width:min(640px,94vw);animation:none}
 #keysBox dl div+div{border-top:1px solid var(--line)}#keysBox dd{margin:0}
 #keysBox .hint{margin:16px 0 0}
 .keysOff{margin:0 0 18px;padding:10px 14px;border-radius:10px;background:var(--tint);font-size:14px}
-@media(max-width:360px){.disc,.ring{width:180px;margin-top:-90px;right:-64px}}
+@media(max-width:360px){.disc{width:180px;margin-top:-90px;right:-64px}}
 @media(max-width:560px){.keyGroups{grid-template-columns:1fr;gap:22px}}
 #myStats,.identityHead{border-radius:16px;background:#9371e615;padding:16px;display:flex;align-items:center;gap:12px}
 .identityHead{background:linear-gradient(115deg,#8760e52b,#df58901a)}
@@ -296,14 +295,10 @@ html[data-theme=auto] .feature:before{box-shadow:0 5px 70px var(--spark,var(--gl
 /* 面板半透明，让背景光透出来 */
 html[data-theme=auto] :is(nav,article,.shortcuts button,#recent button){background:color-mix(in srgb,var(--panel) 64%,transparent)}
 html[data-theme=auto]{--muted:#ded9ea}html[data-theme=auto] :is(small,.seek,.group,#tabs>small){color:var(--muted)}
-/* 唱片、封面和歌词页随鼓点放大 */
-html[data-theme=auto] .disc{transform:scale(calc(1 + var(--beat)*.07))}
+/* 歌词页的光和封面随鼓点变化 */
 html[data-theme=auto] #lyricPanel[data-motion=pulse] #bigArt{transform:scale(calc(1 + var(--beat)*.07))}
 html[data-theme=auto] #lyricPanel:before{--beat:inherit;content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 24% 55%,var(--glow),transparent 62%);transform-origin:24% 55%;opacity:calc(var(--beat)*.95);transform:scale(calc(.8 + var(--beat)*.4))}
 html[data-theme=auto] #words button:not(.live){color:#d9d3e3}
-/* 播放器上方的频谱 */
-#bars{display:none}
-html[data-theme=auto] #bars{display:block;position:absolute;left:0;bottom:100%;width:100%;height:56px;opacity:.5;pointer-events:none}
 
 html:is([data-theme=dark],[data-theme=auto]) .info+button{color:#e58abf}
 .listLink button:not(:first-child){flex:none;width:28px;height:36px;padding:0;display:grid;place-items:center}

@@ -823,7 +823,6 @@ function appearance(){
 }
 appearance();$('theme').onchange=appearance;
 // 封面颜色保留色相，提高饱和度；作背景时限制亮度，保证白色文字清晰
-let spark='#c79bff';
 function vivid(rgb,ceiling,floor){
   const max=Math.max(...rgb),min=Math.min(...rgb),mid=(max+min)/2;
   let c=max-min<14?[124,82,214]:rgb.map(v=>127.5+(v-mid)*Math.min(165,Math.max(95,(max-min)*1.25))/(max-min));
@@ -847,7 +846,7 @@ $('art').onload=()=>{
   for(const [i,key] of ['--tone','--glow'].entries()){
     const c=colors[i?Math.floor(colors.length/3):0]||[0,118,73,219];
     root.style.setProperty(key,vivid(c.slice(1),.13,.07));
-    if(i){spark=vivid(c.slice(1),.6,.36);root.style.setProperty('--spark',spark)}
+    if(i)root.style.setProperty('--spark',vivid(c.slice(1),.6,.36));
   }
 };
 function batchFiles(files){
@@ -1104,25 +1103,12 @@ function createBeat(){
     return {level:Math.min(1,level+bass*bass*.2),hit};
   };
 }
-const trackBeat=createBeat(),calm=matchMedia('(prefers-reduced-motion: reduce)');
-const barPen=$('bars').getContext('2d'),heights=new Float32Array(64);
-function drawBars(live){
-  barPen.clearRect(0,0,1280,64);barPen.fillStyle=spark;
-  for(let i=0;i<64;i++){
-    const value=live?(bins[Math.floor(2*(110**(i/63)))]/255)**2*(.8+i/70):0;
-    heights[i]+=(value-heights[i])*(value>heights[i]?.6:.16);
-    const h=Math.min(64,heights[i]*62);
-    if(h>1)barPen.fillRect(i*20+4,64-h,12,h);
-  }
-}
-function ripple(){
-  if($('ring').offsetParent)$('ring').animate([{transform:'scale(1)',opacity:.85},{transform:'scale(1.55)',opacity:0}],{duration:760,easing:'cubic-bezier(.23,1,.32,1)'});
-}
+const trackBeat=createBeat();
 // 暂停后光效平滑落下
 function settle(){
   if(!audio.paused)return;
-  energy*=.88;drawBars(false);
-  if(energy<.01){energy=0;setBeat(0);barPen.clearRect(0,0,1280,64);return}
+  energy*=.88;
+  if(energy<.01){energy=0;setBeat(0);return}
   setBeat(energy);requestAnimationFrame(settle);
 }
 function analyse(){
@@ -1136,7 +1122,7 @@ function analyse(){
 }
 const scope=$('scope'),pen=scope.getContext('2d'),samples=new Uint8Array(1024);
 // 只更新用到节拍的元素，避免每帧重算整页样式
-const beatTargets=[document.body,document.querySelector('footer'),document.querySelector('.feature'),$('bigArt'),$('disc'),$('lyricPanel')];
+const beatTargets=[document.body,document.querySelector('footer'),document.querySelector('.feature'),$('bigArt'),$('lyricPanel')];
 function setBeat(value){for(const node of beatTargets)node?.style.setProperty('--beat',String(value))}
 function drawWave(){
   if(!analyser||scope.hidden||$('lyricPanel').hidden)return;
@@ -1156,7 +1142,6 @@ function frame(){
     const bass=(bins[1]+bins[2]+bins[3]+bins[4])/1020;
     const beat=trackBeat(bass,performance.now());
     energy=beat.level;setBeat(energy);
-    if(root.dataset.theme==='auto'&&!calm.matches){drawBars(true);if(beat.hit)ripple()}
   }
   animationFrame=requestAnimationFrame(frame);
 }
