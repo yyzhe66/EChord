@@ -387,6 +387,7 @@ async function refresh(){
   data.byId=new Map(data.songs.map(s=>[s.id,s]));
   for(const s of data.songs)s.searchText=[s.title,s.artist,s.album,s.genre].join(' ').toLowerCase();
   restoreSession();
+  syncLike();
   if(view==="热门排行")return chart();
   render();
 }
@@ -401,6 +402,19 @@ async function act(op,id=0,list=0,name=''){
     $('notice').textContent='已保存';
   }catch(e){report(e)}
 }
+// 播放器上的收藏按钮始终对应正在播放的歌曲
+function syncLike(){
+  const b=$('likeNow'),s=data?.byId?.get(queue[index]?.id),liked=!!s?.liked;
+  b.disabled=!s;
+  b.setAttribute('aria-pressed',String(liked));
+  icon(b,'heart',liked?'取消收藏当前歌曲':'收藏当前歌曲');
+}
+$('likeNow').onclick=async()=>{
+  const s=data?.byId?.get(queue[index]?.id);
+  if(!s)return;
+  $('likeNow').disabled=true;
+  try{await act(s.liked?'unlike':'like',s.id)}finally{syncLike()}
+};
 let page=0, pageKey='', locateSong, searchTimer;
 const coverObserver=window.IntersectionObserver && new IntersectionObserver(entries=>{
   for(const entry of entries)if(entry.isIntersecting){
@@ -587,6 +601,7 @@ async function play(resume=null){
   if(resume===null)analyse();
   const version=++generation;const lyricVersion=++lyricRequest;
   $('current').textContent=s.title;$('artist').textContent=s.artist;
+  syncLike();
   $('words').textContent='暂无歌词';lines=[];active=-1;
   $('discArt').src=$('art').src=guest?'/images/Echord_logo_borderless.png':base+'/cover/'+s.id;
   switchDeck(s);planNext();
@@ -923,6 +938,7 @@ function icon(b,key,label){
   b.innerHTML=glyph(key);
 }
 for(const b of document.querySelectorAll('dialog>.close'))icon(b,'close','关闭');
+syncLike();
 const orders=new Map(),reverse=new Set();
 function orderKey(id){return JSON.stringify(['echord-order',document.body.dataset.owner,id])}
 function listSongs(id){
